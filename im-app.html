@@ -1,0 +1,1188 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>石链 IM - 高级即时通讯应用</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        
+        .app-container {
+            width: 100%;
+            max-width: 480px;
+            height: 90vh;
+            max-height: 800px;
+            background: white;
+            border-radius: 24px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            overflow: hidden;
+            position: relative;
+        }
+        
+        .app-container::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+        }
+        
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1;
+        }
+        
+        ::-webkit-scrollbar-thumb {
+            background: #c1c1c1;
+            border-radius: 3px;
+        }
+        
+        ::-webkit-scrollbar-thumb:hover {
+            background: #a1a1a1;
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+    
+    <script type="text/javascript">
+        const INITIAL_CHATS = [
+            {
+                id: 'group_1',
+                name: "恒大广场项目石材三方协同群",
+                type: "three-way",
+                unread: 3,
+                status: "进行中",
+                step: 2,
+                members: [
+                    { name: "王总", role: "买方", avatar: "W", color: "bg-blue-500" },
+                    { name: "李经理", role: "卖方", avatar: "L", color: "bg-emerald-500" },
+                    { name: "小石", role: "专员", avatar: "S", color: "bg-amber-500" }
+                ],
+                lastMessage: "报价单已更新，请王总确认核心条款",
+                time: "14:45",
+                messages: [
+                    { id: 1, sender: "王总", role: "buyer", text: "意大利鱼肚白的硬度数据有吗？", time: "14:05", type: 'text' },
+                    { id: 2, sender: "李经理", role: "seller", text: "王总，我们工厂刚做完抗压测试，结果非常理想。", time: "14:10", type: 'text' },
+                    { id: 3, sender: "李经理", role: "seller", text: "52", time: "14:12", type: 'audio', duration: '12\"', isRead: true },
+                    { id: 4, sender: "小石", role: "specialist", text: "鱼肚白物性检测报告_2024.pdf", time: "14:15", type: 'file', size: '3.8MB', fileType: 'pdf' },
+                    {
+                        id: 5,
+                        sender: "小石",
+                        role: "specialist",
+                        type: 'quote',
+                        title: "初步报价单 - 恒大广场",
+                        amount: "¥128,500.00",
+                        items: "鱼肚白大板(2800*1600) x 50片",
+                        time: "14:20"
+                    },
+                    {
+                        id: 6,
+                        sender: "李经理",
+                        role: "seller",
+                        type: 'logistics',
+                        status: "准备发货",
+                        location: "福建泉州南安加工仓",
+                        time: "14:30"
+                    }
+                ]
+            },
+            {
+                id: 'private_1',
+                name: "福建云石工厂-陈工",
+                type: "private",
+                unread: 0,
+                avatar: "https://api.dicebear.com/7.x/avataaars/svg?seed=Chen",
+                lastMessage: "好的，排期已经发给您了",
+                time: "10:30",
+                messages: [
+                    { id: 1, sender: "陈工", text: "好的，排期已经发给您了", time: "10:30", type: 'text' }
+                ]
+            }
+        ];
+        
+        function ContractModal({ contractInfo, onClose, onSign }) {
+            const [isSigning, setIsSigning] = React.useState(false);
+            const [signatureName, setSignatureName] = React.useState('');
+            
+            return React.createElement('div', { className: 'fixed inset-0 bg-black/50 flex items-center justify-center z-50' },
+                React.createElement('div', { className: 'bg-white rounded-2xl w-full max-w-md max-h-[90vh] overflow-y-auto shadow-2xl' },
+                    React.createElement('div', { className: 'p-5 border-b border-slate-200 flex justify-between items-center' },
+                        React.createElement('h3', { className: 'text-xl font-bold text-slate-800' }, '合同详情'),
+                        React.createElement('button', { 
+                            className: 'text-slate-400 hover:text-slate-600',
+                            onClick: onClose
+                        }, React.createElement('i', { className: 'fas fa-times text-xl' }))
+                    ),
+                    React.createElement('div', { className: 'p-5 space-y-6' },
+                        React.createElement('div', null,
+                            React.createElement('h4', { className: 'text-lg font-bold text-slate-700 mb-3' }, contractInfo.name),
+                            React.createElement('div', { className: 'grid grid-cols-2 gap-4 text-sm' },
+                                React.createElement('div', { className: 'space-y-1' },
+                                    React.createElement('p', { className: 'text-slate-500' }, '合同编号'),
+                                    React.createElement('p', { className: 'font-bold' }, contractInfo.contractId)
+                                ),
+                                React.createElement('div', { className: 'space-y-1' },
+                                    React.createElement('p', { className: 'text-slate-500' }, '合同金额'),
+                                    React.createElement('p', { className: 'font-bold text-blue-600' }, contractInfo.amount)
+                                ),
+                                React.createElement('div', { className: 'space-y-1' },
+                                    React.createElement('p', { className: 'text-slate-500' }, '签署状态'),
+                                    React.createElement('p', { className: 'font-bold text-amber-600' }, contractInfo.status)
+                                ),
+                                React.createElement('div', { className: 'space-y-1' },
+                                    React.createElement('p', { className: 'text-slate-500' }, '创建时间'),
+                                    React.createElement('p', { className: 'font-bold' }, '2024-01-18')
+                                )
+                            )
+                        ),
+                        React.createElement('div', null,
+                            React.createElement('h4', { className: 'text-lg font-bold text-slate-700 mb-3' }, '合同双方'),
+                            React.createElement('div', { className: 'space-y-3' },
+                                contractInfo.parties.map(function(party, index) {
+                                    const [role, name] = party.split('：');
+                                    return React.createElement('div', { key: index, className: 'bg-slate-50 p-4 rounded-xl border border-slate-100' },
+                                        React.createElement('div', { className: 'flex justify-between items-start' },
+                                            React.createElement('div', null,
+                                                React.createElement('p', { className: 'text-sm text-slate-500' }, role),
+                                                React.createElement('p', { className: 'font-bold text-slate-800' }, name)
+                                            ),
+                                            React.createElement('div', { className: 'text-xs bg-blue-100 text-blue-600 px-2 py-1 rounded-full font-bold' },
+                                                index === 0 ? '我方' : '对方'
+                                            )
+                                        )
+                                    );
+                                })
+                            )
+                        ),
+                        React.createElement('div', null,
+                            React.createElement('h4', { className: 'text-lg font-bold text-slate-700 mb-3' }, '合同条款摘要'),
+                            React.createElement('div', { className: 'bg-slate-50 p-4 rounded-xl border border-slate-100 space-y-2 text-sm text-slate-700' },
+                                React.createElement('p', { className: 'flex items-start gap-2' },
+                                    React.createElement('i', { className: 'fas fa-check text-green-500 mt-1' }),
+                                    React.createElement('span', null, '石材品种：意大利鱼肚白大板(2800*1600)')
+                                ),
+                                React.createElement('p', { className: 'flex items-start gap-2' },
+                                    React.createElement('i', { className: 'fas fa-check text-green-500 mt-1' }),
+                                    React.createElement('span', null, '数量：50片，总价：¥128,500.00')
+                                ),
+                                React.createElement('p', { className: 'flex items-start gap-2' },
+                                    React.createElement('i', { className: 'fas fa-check text-green-500 mt-1' }),
+                                    React.createElement('span', null, '交货时间：合同签署后15个工作日内')
+                                )
+                            )
+                        ),
+                        isSigning ? React.createElement('div', null,
+                            React.createElement('h4', { className: 'text-lg font-bold text-slate-700 mb-3' }, '请签署您的姓名'),
+                            React.createElement('div', { className: 'bg-white border-2 border-dashed border-slate-300 rounded-xl p-4' },
+                                React.createElement('div', { className: 'mb-3' },
+                                    React.createElement('label', { className: 'block text-sm font-bold text-slate-700 mb-1' }, '签署人姓名'),
+                                    React.createElement('input', {
+                                        type: 'text',
+                                        value: signatureName,
+                                        onChange: function(e) { setSignatureName(e.target.value); },
+                                        placeholder: '请输入您的姓名',
+                                        className: 'w-full border border-slate-300 rounded-xl px-4 py-3 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none' 
+                                    })
+                                ),
+                                React.createElement('div', { className: 'flex gap-2' },
+                                    React.createElement('button', {
+                                        onClick: function() { setSignatureName(''); },
+                                        className: 'flex-1 bg-slate-100 text-slate-700 py-2.5 rounded-xl font-bold text-sm hover:bg-slate-200' 
+                                    }, '清除'),
+                                    React.createElement('button', {
+                                        onClick: function() {
+                                            if (!signatureName.trim()) {
+                                                alert('请输入您的姓名');
+                                                return;
+                                            }
+                                            onSign(contractInfo, 'mockSignature');
+                                            onClose();
+                                        },
+                                        className: 'flex-1 bg-blue-600 text-white py-2.5 rounded-xl font-bold text-sm hover:bg-blue-700' 
+                                    }, '确认签署')
+                                )
+                            )
+                        ) : React.createElement('div', { className: 'text-center' },
+                            React.createElement('p', { className: 'text-sm text-slate-500 mb-4' }, '请仔细阅读合同内容，确认无误后签署'),
+                            React.createElement('button', {
+                                onClick: function() { setIsSigning(true); },
+                                className: 'bg-blue-600 text-white px-6 py-3 rounded-xl font-bold hover:bg-blue-700 shadow-lg shadow-blue-200' 
+                            }, '开始签署')
+                        )
+                    )
+                )
+            );
+        }
+        
+        function RequirementModal({ onClose, onPublish }) {
+            const [detail, setDetail] = React.useState('');
+            
+            return React.createElement('div', { className: 'fixed inset-0 bg-black/50 flex items-end justify-center z-50' },
+                React.createElement('div', { 
+                    className: 'absolute inset-0',
+                    onClick: onClose
+                }),
+                React.createElement('div', { className: 'bg-white w-full max-w-md rounded-t-[40px] p-8 relative z-10 shadow-2xl' },
+                    React.createElement('div', { className: 'w-16 h-1.5 bg-slate-100 rounded-full mx-auto mb-8' }),
+                    React.createElement('h3', { className: 'font-black text-2xl text-slate-900 mb-2' }, '发布石材需求'),
+                    React.createElement('p', { className: 'text-sm text-slate-400 mb-8' }, '需求提交后，系统将指派 1 名认证专员与您联系并建立三方商谈群。'),
+                    React.createElement('div', { className: 'space-y-6' },
+                        React.createElement('div', { className: 'grid grid-cols-2 gap-4' },
+                            React.createElement('div', { className: 'p-4 rounded-2xl border-2 border-blue-600 bg-blue-50 flex flex-col gap-2' },
+                                React.createElement('div', { className: 'w-8 h-8 bg-blue-600 rounded-lg flex items-center justify-center text-white' },
+                                    React.createElement('i', { className: 'fas fa-th-large text-lg' })
+                                ),
+                                React.createElement('span', { className: 'text-sm font-black text-blue-700' }, '现货直采')
+                            ),
+                            React.createElement('div', { className: 'p-4 rounded-2xl border-2 border-slate-100 bg-slate-50 flex flex-col gap-2 opacity-50' },
+                                React.createElement('div', { className: 'w-8 h-8 bg-slate-200 rounded-lg flex items-center justify-center text-slate-600' },
+                                    React.createElement('i', { className: 'fas fa-handshake text-lg' })
+                                ),
+                                React.createElement('span', { className: 'text-sm font-black text-slate-500' }, '异形定制')
+                            )
+                        ),
+                        React.createElement('div', null,
+                            React.createElement('label', { className: 'text-xs font-black text-slate-400 mb-2 block uppercase tracking-widest' }, '详情描述'),
+                            React.createElement('textarea', {
+                                className: 'w-full bg-slate-50 border border-slate-100 rounded-2xl p-4 text-sm focus:ring-4 focus:ring-blue-500/5 outline-none h-32 resize-none',
+                                placeholder: '请输入石材品种、规格、数量等...',
+                                value: detail,
+                                onChange: function(e) { setDetail(e.target.value); }
+                            })
+                        ),
+                        React.createElement('button', { 
+                            className: 'w-full bg-blue-600 text-white py-5 rounded-2xl font-black shadow-lg shadow-blue-200',
+                            onClick: function() {
+                                onPublish();
+                                onClose();
+                            }
+                        }, '发布并指派专员')
+                    )
+                )
+            );
+        }
+        
+        function ChatListView({ onSelectChat, chats }) {
+            return React.createElement('div', { className: 'space-y-0.5' },
+                React.createElement('div', { className: 'px-5 py-4 flex justify-between items-center bg-white' },
+                    React.createElement('span', { className: 'text-xs font-bold text-slate-400 uppercase tracking-widest' }, '最近沟通'),
+                    React.createElement('button', { className: 'text-[10px] font-bold text-blue-600 bg-blue-50 px-2.5 py-1 rounded-lg' }, '全部忽略')
+                ),
+                chats.map(function(chat) {
+                    return React.createElement('div', {
+                        key: chat.id,
+                        onClick: function() { onSelectChat(chat); },
+                        className: 'flex p-4 px-5 items-center hover:bg-white active:bg-slate-50 cursor-pointer border-b border-slate-50/50' 
+                    },
+                        React.createElement('div', { className: 'w-14 h-14 shrink-0 relative' },
+                            chat.type === 'three-way' ? React.createElement('div', { className: 'w-full h-full grid grid-cols-2 grid-rows-2 gap-0.5 bg-slate-100 rounded-2xl p-1 shadow-inner' },
+                                chat.members.map(function(m, i) {
+                                    return React.createElement('div', { 
+                                        key: i, 
+                                        className: m.color + ' rounded-md text-[10px] text-white flex items-center justify-center font-bold ' + (i === 2 ? 'col-span-2' : '')
+                                    }, m.avatar);
+                                })
+                            ) : React.createElement('img', { src: chat.avatar, className: 'w-full h-full rounded-2xl bg-slate-100' }),
+                            chat.unread > 0 && React.createElement('span', { 
+                                className: 'absolute -top-1 -right-1 bg-blue-600 text-white text-[10px] w-5 h-5 rounded-full flex items-center justify-center border-2 border-white font-black shadow-sm' 
+                            }, chat.unread)
+                        ),
+                        React.createElement('div', { className: 'ml-4 flex-1 overflow-hidden' },
+                            React.createElement('div', { className: 'flex justify-between items-center mb-0.5' },
+                                React.createElement('h4', { className: 'font-black text-[15px] text-slate-800 truncate flex items-center gap-1.5' },
+                                    chat.name,
+                                    chat.type === 'three-way' && React.createElement('span', { className: 'px-1.5 py-0.5 bg-blue-50 text-blue-500 text-[8px] rounded-md font-black uppercase border border-blue-100' }, '三方协同')
+                                ),
+                                React.createElement('span', { className: 'text-[10px] text-slate-400' }, chat.time)
+                            ),
+                            React.createElement('p', { className: 'text-[13px] text-slate-500 truncate' }, chat.lastMessage)
+                        )
+                    );
+                })
+            );
+        }
+        
+        function renderMessageContent(msg, isMe) {
+            switch (msg.type) {
+                case 'text':
+                    return React.createElement('div', {
+                        className: 'rounded-2xl px-4 py-2.5 max-w-full ' + (isMe ? 'bg-blue-600 text-white' : 'bg-white text-slate-800') + ' shadow-sm' 
+                    }, msg.text);
+                case 'image':
+                    return React.createElement('div', {
+                        className: 'rounded-2xl p-1 ' + (isMe ? 'bg-blue-600' : 'bg-white') + ' shadow-sm' 
+                    },
+                        React.createElement('img', {
+                            src: msg.text,
+                            alt: '发送的图片',
+                            className: 'max-w-full max-h-[300px] rounded-xl object-cover'
+                        })
+                    );
+                case 'audio':
+                    return React.createElement('div', {
+                        className: 'rounded-2xl px-4 py-2.5 ' + (isMe ? 'bg-blue-600 text-white' : 'bg-white text-slate-800') + ' shadow-sm flex items-center gap-3' 
+                    },
+                        React.createElement('button', { className: 'text-slate-400 hover:text-blue-500' },
+                            React.createElement('i', { className: 'fas fa-play text-xl' })
+                        ),
+                        React.createElement('div', { className: 'flex-1 h-1 bg-slate-200 rounded-full overflow-hidden' },
+                            React.createElement('div', { className: 'h-full bg-blue-500', style: { width: '40%' } })
+                        ),
+                        React.createElement('span', { className: 'text-xs font-bold' }, msg.duration)
+                    );
+                case 'file':
+                    return React.createElement('div', {
+                        className: 'rounded-2xl p-3 ' + (isMe ? 'bg-blue-600 text-white' : 'bg-white text-slate-800') + ' shadow-sm flex items-center gap-3 max-w-full' 
+                    },
+                        React.createElement('div', {
+                            className: 'w-10 h-10 rounded-xl flex items-center justify-center ' + (isMe ? 'bg-white/20' : 'bg-blue-100')
+                        },
+                            React.createElement('i', { className: 'fas fa-file-pdf text-xl', style: { color: isMe ? '#fff' : '#3b82f6' } })
+                        ),
+                        React.createElement('div', { className: 'flex-1 overflow-hidden' },
+                            React.createElement('div', { className: 'font-bold text-sm truncate' }, msg.text),
+                            React.createElement('div', { className: 'text-xs opacity-80' }, msg.size)
+                        )
+                    );
+                case 'quote':
+                    return React.createElement('div', {
+                        className: 'rounded-2xl p-3 ' + (isMe ? 'bg-blue-600 text-white' : 'bg-white text-slate-800') + ' shadow-sm border ' + (isMe ? 'border-blue-500' : 'border-blue-100')
+                    },
+                        React.createElement('div', { className: 'text-xs font-bold uppercase mb-2 opacity-80' }, '报价单'),
+                        React.createElement('div', { className: 'space-y-1.5' },
+                            React.createElement('div', { className: 'flex justify-between items-center' },
+                                React.createElement('span', { className: 'text-sm' }, msg.title),
+                                React.createElement('span', { className: 'font-bold' }, msg.amount)
+                            ),
+                            React.createElement('div', { className: 'flex justify-between items-center text-sm opacity-80' },
+                                React.createElement('span', null, msg.items),
+                                React.createElement('button', { 
+                                    className: 'text-xs bg-white/20 hover:bg-white/30 px-2 py-1 rounded-full',
+                                    onClick: function() { alert('报价单详情'); }
+                                }, '查看详情')
+                            )
+                        )
+                    );
+                case 'logistics':
+                    return React.createElement('div', {
+                        className: 'rounded-2xl p-3 ' + (isMe ? 'bg-blue-600 text-white' : 'bg-white text-slate-800') + ' shadow-sm border ' + (isMe ? 'border-blue-500' : 'border-blue-100')
+                    },
+                        React.createElement('div', { className: 'text-xs font-bold uppercase mb-2 opacity-80' }, '物流状态'),
+                        React.createElement('div', { className: 'space-y-1.5' },
+                            React.createElement('div', { className: 'flex justify-between items-center' },
+                                React.createElement('span', { className: 'text-sm' }, '当前状态'),
+                                React.createElement('span', { className: 'font-bold' }, msg.status)
+                            ),
+                            React.createElement('div', { className: 'flex justify-between items-center text-sm opacity-80' },
+                                React.createElement('span', null, '当前位置'),
+                                React.createElement('span', null, msg.location)
+                            )
+                        )
+                    );
+                default:
+                    return React.createElement('div', {
+                        className: 'rounded-2xl px-4 py-2.5 ' + (isMe ? 'bg-blue-600 text-white' : 'bg-white text-slate-800') + ' shadow-sm' 
+                    }, msg.text);
+            }
+        }
+        
+        function ChatDetailView({ chat, onBack, onSendMessage, onOpenContractModal }) {
+            const [inputText, setInputText] = React.useState('');
+            const [currentStep, setCurrentStep] = React.useState(chat.step || 1);
+            const scrollRef = React.useRef(null);
+            
+            const handleToolButtonClick = function(action) {
+                switch (action) {
+                    case 'image':
+                        const fileInput = document.createElement('input');
+                        fileInput.type = 'file';
+                        fileInput.accept = 'image/*';
+                        fileInput.onchange = function(e) {
+                            const file = e.target.files[0];
+                            if (file) {
+                                const reader = new FileReader();
+                                reader.onload = function(event) {
+                                    onSendMessage(event.target.result, 'image');
+                                };
+                                reader.readAsDataURL(file);
+                            }
+                        };
+                        fileInput.click();
+                        break;
+                    case 'search':
+                        const searchFileInput = document.createElement('input');
+                        searchFileInput.type = 'file';
+                        searchFileInput.accept = 'image/*';
+                        searchFileInput.onchange = function(e) {
+                            const file = e.target.files[0];
+                            if (file) {
+                                setTimeout(function() {
+                                    alert('石材识别结果：\n\n- 石材名称：意大利鱼肚白\n- 硬度：52HRC\n- 产地：意大利\n- 特征：纹理细腻，色泽均匀\n- 推荐用途：墙面、地面、台面');
+                                }, 1000);
+                                onSendMessage('正在识别石材...', 'text');
+                            }
+                        };
+                        searchFileInput.click();
+                        break;
+                    case 'payment':
+                        const amount = '5000';
+                        const method = '微信支付';
+                        onSendMessage('正在通过' + method + '支付' + amount + '元定金...', 'text');
+                        setTimeout(function() {
+                            onSendMessage('定金支付成功！\n金额：' + amount + '元\n支付方式：' + method, 'text');
+                            alert('定金支付成功！\n\n- 金额：' + amount + '元\n- 支付方式：' + method + '\n- 状态：已完成\n\n定金已成功支付，等待卖方确认。');
+                            setCurrentStep(3);
+                        }, 1500);
+                        break;
+                    case 'location':
+                        const locationInfo = '位置共享：广东省深圳市南山区科技园\n坐标：22.5431, 114.0579';
+                        onSendMessage(locationInfo, 'text');
+                        alert('位置已分享：\n广东省深圳市南山区科技园');
+                        break;
+                    case 'logistics':
+                        const logisticsInfo = '物流信息：LOG20240118001\n状态：运输中\n当前位置：广东省深圳市\n预计送达：2024-01-22';
+                        onSendMessage(logisticsInfo, 'text');
+                        alert('物流追踪：LOG20240118001\n\n2024-01-18 10:00:00 订单已创建\n2024-01-18 14:30:00 已揽件\n2024-01-18 16:00:00 运输中\n2024-01-19 08:00:00 到达深圳转运中心\n2024-01-19 12:00:00 离开深圳转运中心，发往北京');
+                        break;
+                    case 'contract':
+                        const contractInfo = {
+                            contractId: 'CT20240118001',
+                            name: '石材采购合同',
+                            parties: ['甲方：恒大广场项目', '乙方：福建云石工厂'],
+                            amount: '¥128,500.00',
+                            status: '待签署'
+                        };
+                        onSendMessage('合同信息：' + contractInfo.name + '\n编号：' + contractInfo.contractId + '\n金额：' + contractInfo.amount + '\n状态：' + contractInfo.status, 'text');
+                        onOpenContractModal(contractInfo);
+                        break;
+                    default:
+                        alert('功能 ' + action + ' 已触发');
+                }
+            };
+            
+            React.useEffect(function() {
+                if (scrollRef.current) {
+                    scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
+                }
+            }, [chat.messages]);
+            
+            return React.createElement('div', { className: 'w-full h-full bg-[#F1F5F9] flex flex-col' },
+                React.createElement('div', { className: 'bg-white border-b border-slate-200 p-4 shrink-0 shadow-sm' },
+                    React.createElement('div', { className: 'flex items-center' },
+                        React.createElement('button', {
+                            onClick: onBack,
+                            className: 'p-2 -ml-2 text-slate-600 hover:bg-slate-100 rounded-full' 
+                        }, React.createElement('i', { className: 'fas fa-chevron-left text-2xl' })),
+                        React.createElement('div', { className: 'flex-1 ml-1' },
+                            React.createElement('h4', { className: 'font-bold text-base text-slate-800 truncate' }, chat.name),
+                            React.createElement('div', { className: 'flex items-center gap-2 mt-0.5' },
+                                React.createElement('span', { className: 'text-[10px] text-emerald-500 font-bold flex items-center gap-1' },
+                                    React.createElement('span', { className: 'w-1.5 h-1.5 bg-emerald-500 rounded-full animate-pulse' }),
+                                    '正在商谈 · 报价阶段'
+                                )
+                            )
+                        ),
+                        React.createElement('div', { className: 'flex gap-1 text-slate-400' },
+                            React.createElement('button', { className: 'p-2 hover:bg-slate-100 rounded-xl' },
+                                React.createElement('i', { className: 'fas fa-video text-lg' })
+                            ),
+                            React.createElement('button', { className: 'p-2 hover:bg-slate-100 rounded-xl' },
+                                React.createElement('i', { className: 'fas fa-ellipsis-h text-lg' })
+                            )
+                        )
+                    ),
+                    chat.type === 'three-way' && React.createElement('div', { className: 'mt-4 px-1' },
+                        React.createElement('div', { className: 'flex justify-between mb-2' },
+                            ['需求发布', '报价商议', '签署合同', '物流交付'].map(function(step, i) {
+                                return React.createElement('span', { 
+                                    key: i,
+                                    className: 'text-[9px] font-black uppercase ' + (i + 1 <= currentStep ? 'text-blue-600' : 'text-slate-300')
+                                }, step);
+                            })
+                        ),
+                        React.createElement('div', { className: 'h-1.5 w-full bg-slate-100 rounded-full flex gap-1' },
+                            [1, 2, 3, 4].map(function(i) {
+                                return React.createElement('div', { 
+                                    key: i,
+                                    className: 'flex-1 h-full rounded-full transition-all duration-500 ' + (i <= currentStep ? 'bg-blue-600' : 'bg-slate-200')
+                                });
+                            })
+                        )
+                    )
+                ),
+                React.createElement('div', { ref: scrollRef, className: 'flex-1 overflow-y-auto p-4 space-y-6' },
+                    React.createElement('div', { className: 'text-center' },
+                        React.createElement('span', { className: 'text-[10px] bg-slate-200 text-slate-500 px-3 py-1 rounded-full font-black uppercase' },
+                            '加密连接已建立'
+                        )
+                    ),
+                    chat.messages.map(function(msg, idx) {
+                        const isMe = msg.sender === '我' || msg.role === 'buyer';
+                        return React.createElement('div', { key: idx, className: 'flex w-full ' + (isMe ? 'justify-end' : 'justify-start') + ' p-1 rounded-lg hover:bg-slate-50' },
+                            React.createElement('div', { className: 'flex gap-3 max-w-[88%] ' + (isMe ? 'flex-row-reverse' : 'flex-row') },
+                                React.createElement('div', { className: 'w-9 h-9 rounded-xl flex-shrink-0 flex items-center justify-center shadow-sm border border-white ' + (msg.role === 'specialist' ? 'bg-amber-100' : 'bg-white') },
+                                    React.createElement('img', { src: 'https://api.dicebear.com/7.x/' + (msg.role === 'specialist' ? 'bottts' : 'avataaars') + '/svg?seed=' + msg.sender, alt: '' })
+                                ),
+                                React.createElement('div', { className: 'flex flex-col ' + (isMe ? 'items-end' : 'items-start') },
+                                    React.createElement('div', { className: 'flex items-center gap-1.5 mb-1.5' },
+                                        !isMe && React.createElement('span', { className: 'text-[10px] font-black text-slate-800' }, msg.sender),
+                                        msg.role === 'specialist' && React.createElement('span', { className: 'bg-amber-500 text-white text-[8px] font-black px-1.5 py-0.5 rounded-sm flex items-center gap-1 shadow-sm' },
+                                            React.createElement('i', { className: 'fas fa-shield-check text-xs' }), ' 平台专员'
+                                        )
+                                    ),
+                                    renderMessageContent(msg, isMe),
+                                    React.createElement('div', { className: 'flex items-center gap-1.5 mt-1.5' },
+                                        React.createElement('span', { className: 'text-[9px] text-slate-400' }, msg.time),
+                                        isMe && React.createElement('i', { className: 'fas fa-check-circle text-xs text-blue-500' })
+                                    )
+                                )
+                            )
+                        );
+                    })
+                ),
+                React.createElement('div', { className: 'bg-white border-t border-slate-100 pt-3 pb-8' },
+                    React.createElement('div', { className: 'px-4 pb-3 flex gap-4 overflow-x-auto' },
+                        React.createElement('button', { 
+                            className: 'flex flex-col items-center gap-1.5 shrink-0',
+                            onClick: function() { handleToolButtonClick('image'); }
+                        },
+                            React.createElement('div', { className: 'w-12 h-12 rounded-xl bg-blue-50 flex items-center justify-center text-blue-600' },
+                                React.createElement('i', { className: 'fas fa-image text-xl' })
+                            ),
+                            React.createElement('span', { className: 'text-[10px] font-bold text-slate-700' }, '发图')
+                        ),
+                        React.createElement('button', { 
+                            className: 'flex flex-col items-center gap-1.5 shrink-0',
+                            onClick: function() { handleToolButtonClick('search'); }
+                        },
+                            React.createElement('div', { className: 'w-12 h-12 rounded-xl bg-blue-50 flex items-center justify-center text-blue-600' },
+                                React.createElement('i', { className: 'fas fa-search text-xl' })
+                            ),
+                            React.createElement('span', { className: 'text-[10px] font-bold text-slate-700' }, '识石')
+                        ),
+                        React.createElement('button', { 
+                            className: 'flex flex-col items-center gap-1.5 shrink-0',
+                            onClick: function() { handleToolButtonClick('payment'); }
+                        },
+                            React.createElement('div', { className: 'w-12 h-12 rounded-xl bg-blue-50 flex items-center justify-center text-blue-600' },
+                                React.createElement('i', { className: 'fas fa-credit-card text-xl' })
+                            ),
+                            React.createElement('span', { className: 'text-[10px] font-bold text-slate-700' }, '付定金')
+                        ),
+                        React.createElement('button', { 
+                            className: 'flex flex-col items-center gap-1.5 shrink-0',
+                            onClick: function() { handleToolButtonClick('location'); }
+                        },
+                            React.createElement('div', { className: 'w-12 h-12 rounded-xl bg-blue-50 flex items-center justify-center text-blue-600' },
+                                React.createElement('i', { className: 'fas fa-map-marker-alt text-xl' })
+                            ),
+                            React.createElement('span', { className: 'text-[10px] font-bold text-slate-700' }, '发位置')
+                        ),
+                        React.createElement('button', { 
+                            className: 'flex flex-col items-center gap-1.5 shrink-0',
+                            onClick: function() { handleToolButtonClick('logistics'); }
+                        },
+                            React.createElement('div', { className: 'w-12 h-12 rounded-xl bg-blue-50 flex items-center justify-center text-blue-600' },
+                                React.createElement('i', { className: 'fas fa-truck text-xl' })
+                            ),
+                            React.createElement('span', { className: 'text-[10px] font-bold text-slate-700' }, '查物流')
+                        ),
+                        React.createElement('button', { 
+                            className: 'flex flex-col items-center gap-1.5 shrink-0',
+                            onClick: function() { handleToolButtonClick('contract'); }
+                        },
+                            React.createElement('div', { className: 'w-12 h-12 rounded-xl bg-blue-50 flex items-center justify-center text-blue-600' },
+                                React.createElement('i', { className: 'fas fa-handshake text-xl' })
+                            ),
+                            React.createElement('span', { className: 'text-[10px] font-bold text-slate-700' }, '签合同')
+                        )
+                    ),
+                    React.createElement('div', { className: 'px-4 flex items-center gap-3' },
+                        React.createElement('button', {
+                            className: 'p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600' 
+                        }, React.createElement('i', { className: 'fas fa-microphone text-lg' })),
+                        React.createElement('div', { className: 'flex-1' },
+                            React.createElement('input', {
+                                type: 'text',
+                                value: inputText,
+                                onChange: function(e) { setInputText(e.target.value); },
+                                placeholder: '输入消息...',
+                                className: 'w-full bg-slate-100 rounded-2xl px-4 py-3 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none' 
+                            })
+                        ),
+                        React.createElement('button', {
+                            onClick: function() {
+                                if (inputText.trim()) {
+                                    onSendMessage(inputText);
+                                    setInputText('');
+                                }
+                            },
+                            className: 'p-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white' 
+                        }, React.createElement('i', { className: 'fas fa-paper-plane text-lg' }))
+                    )
+                )
+            );
+        }
+        
+        function WorkbenchView() {
+            return React.createElement('div', { className: 'p-5' },
+                React.createElement('h2', { className: 'text-xl font-bold text-slate-800 mb-5' }, '工作台'),
+                React.createElement('div', { className: 'grid grid-cols-2 gap-4 mb-6' },
+                    React.createElement('div', { className: 'bg-white rounded-2xl p-4 shadow-sm' },
+                        React.createElement('div', { className: 'flex justify-between items-start' },
+                            React.createElement('div', { className: 'space-y-1' },
+                                React.createElement('div', { className: 'text-sm text-slate-500' }, '待处理需求'),
+                                React.createElement('div', { className: 'text-2xl font-bold text-blue-600' }, '3')
+                            ),
+                            React.createElement('div', { className: 'w-12 h-12 rounded-xl bg-blue-100 flex items-center justify-center text-blue-600' },
+                                React.createElement('i', { className: 'fas fa-list-check text-xl' })
+                            )
+                        )
+                    ),
+                    React.createElement('div', { className: 'bg-white rounded-2xl p-4 shadow-sm' },
+                        React.createElement('div', { className: 'flex justify-between items-start' },
+                            React.createElement('div', { className: 'space-y-1' },
+                                React.createElement('div', { className: 'text-sm text-slate-500' }, '进行中订单'),
+                                React.createElement('div', { className: 'text-2xl font-bold text-green-600' }, '5')
+                            ),
+                            React.createElement('div', { className: 'w-12 h-12 rounded-xl bg-green-100 flex items-center justify-center text-green-600' },
+                                React.createElement('i', { className: 'fas fa-truck text-xl' })
+                            )
+                        )
+                    )
+                )
+            );
+        }
+        
+        function StoneCircleView() {
+            // 初始帖子数据
+            const initialPosts = [
+                {
+                    id: 1,
+                    author: "福建云石工厂-陈工",
+                    avatar: "https://api.dicebear.com/7.x/avataaars/svg?seed=Chen",
+                    time: "2小时前",
+                    content: "今天刚到的意大利鱼肚白大板，纹理非常漂亮！有需要的朋友可以联系我。",
+                    image: "https://picsum.photos/300/200?random=1",
+                    likes: 12,
+                    likedByMe: false,
+                    comments: 3,
+                    shares: 2,
+                    commentsList: [
+                        { author: "李经理", content: "这个纹理确实不错！", avatar: "https://api.dicebear.com/7.x/avataaars/svg?seed=Li" },
+                        { author: "王总", content: "价格怎么算？", avatar: "https://api.dicebear.com/7.x/avataaars/svg?seed=Wang" }
+                    ]
+                },
+                {
+                    id: 2,
+                    author: "深圳石材协会",
+                    avatar: "https://api.dicebear.com/7.x/avataaars/svg?seed=Association",
+                    time: "5小时前",
+                    content: "【行业动态】2024年石材行业展会时间表已发布，欢迎大家积极参与！",
+                    likes: 25,
+                    likedByMe: true,
+                    comments: 8,
+                    shares: 5,
+                    commentsList: []
+                },
+                {
+                    id: 3,
+                    author: "广州石材工程公司",
+                    avatar: "https://api.dicebear.com/7.x/avataaars/svg?seed=Guangzhou",
+                    time: "昨天 18:30",
+                    content: "刚完成的酒店大堂石材装修项目，采用了巴西进口的爵士白大理石，效果非常惊艳！",
+                    image: "https://picsum.photos/300/200?random=2",
+                    likes: 42,
+                    likedByMe: false,
+                    comments: 12,
+                    shares: 8,
+                    commentsList: [
+                        { author: "张设计师", content: "这个大堂的设计太棒了！石材选择很到位", avatar: "https://api.dicebear.com/7.x/avataaars/svg?seed=Zhang" },
+                        { author: "刘总", content: "请问用的是什么品牌的石材护理产品？", avatar: "https://api.dicebear.com/7.x/avataaars/svg?seed=Liu" }
+                    ]
+                },
+                {
+                    id: 4,
+                    author: "石材技术顾问-赵工",
+                    avatar: "https://api.dicebear.com/7.x/avataaars/svg?seed=Zhao",
+                    time: "昨天 14:20",
+                    content: "【技术分享】石材安装过程中的常见问题及解决方案：1. 空鼓问题；2. 色差控制；3. 裂缝处理...",
+                    likes: 38,
+                    likedByMe: true,
+                    comments: 15,
+                    shares: 10,
+                    commentsList: [
+                        { author: "施工队李队", content: "赵工分享的很实用，感谢！", avatar: "https://api.dicebear.com/7.x/avataaars/svg?seed=LiTeam" }
+                    ]
+                },
+                {
+                    id: 5,
+                    author: "土耳其大理石供应商",
+                    avatar: "https://api.dicebear.com/7.x/avataaars/svg?seed=Turkey",
+                    time: "2天前",
+                    content: "新到一批土耳其进口的奥特曼米黄大理石，质地细腻，色泽均匀，欢迎询价！",
+                    image: "https://picsum.photos/300/200?random=3",
+                    likes: 28,
+                    likedByMe: false,
+                    comments: 7,
+                    shares: 4,
+                    commentsList: []
+                },
+                {
+                    id: 6,
+                    author: "上海石材市场",
+                    avatar: "https://api.dicebear.com/7.x/avataaars/svg?seed=Shanghai",
+                    time: "3天前",
+                    content: "【市场动态】近期石材价格走势分析：受国际物流影响，进口石材价格有所上涨，国内石材保持稳定...",
+                    likes: 52,
+                    likedByMe: true,
+                    comments: 18,
+                    shares: 15,
+                    commentsList: [
+                        { author: "石材贸易商", content: "这个分析很及时，感谢分享！", avatar: "https://api.dicebear.com/7.x/avataaars/svg?seed=Trader" }
+                    ]
+                },
+                {
+                    id: 7,
+                    author: "天然石材护理中心",
+                    avatar: "https://api.dicebear.com/7.x/avataaars/svg?seed=Care",
+                    time: "4天前",
+                    content: "【保养小贴士】不同石材的护理方法：大理石需要定期打蜡，花岗岩可以使用中性清洁剂，石英石注意避免高温...",
+                    likes: 35,
+                    likedByMe: false,
+                    comments: 9,
+                    shares: 6,
+                    commentsList: []
+                }
+            ];
+            
+            // 分离状态管理
+            const [posts, setPosts] = React.useState(initialPosts);
+            const [showComments, setShowComments] = React.useState({});
+            const [commentInputs, setCommentInputs] = React.useState({});
+            
+            // 点赞处理
+            const handleLike = function(postId) {
+                setPosts(posts.map(function(post) {
+                    if (post.id === postId) {
+                        return {
+                            ...post,
+                            likedByMe: !post.likedByMe,
+                            likes: post.likedByMe ? post.likes - 1 : post.likes + 1
+                        };
+                    }
+                    return post;
+                }));
+            };
+            
+            // 切换评论显示
+            const handleCommentToggle = function(postId) {
+                setShowComments(function(prev) {
+                    return {
+                        ...prev,
+                        [postId]: !prev[postId]
+                    };
+                });
+            };
+            
+            // 评论输入变化
+            const handleCommentInputChange = function(postId, value) {
+                setCommentInputs(function(prev) {
+                    return {
+                        ...prev,
+                        [postId]: value
+                    };
+                });
+            };
+            
+            // 添加评论
+            const handleAddComment = function(postId) {
+                const commentText = commentInputs[postId] || '';
+                if (commentText.trim()) {
+                    setPosts(posts.map(function(post) {
+                        if (post.id === postId) {
+                            const newComment = {
+                                author: "我",
+                                content: commentText,
+                                avatar: "https://api.dicebear.com/7.x/avataaars/svg?seed=Me"
+                            };
+                            return {
+                                ...post,
+                                commentsList: [...post.commentsList, newComment],
+                                comments: post.comments + 1
+                            };
+                        }
+                        return post;
+                    }));
+                    
+                    // 清空评论输入
+                    setCommentInputs(function(prev) {
+                        const newInputs = { ...prev };
+                        delete newInputs[postId];
+                        return newInputs;
+                    });
+                }
+            };
+            
+            // 分享处理
+            const handleShare = function(postId) {
+                setPosts(posts.map(function(post) {
+                    if (post.id === postId) {
+                        return {
+                            ...post,
+                            shares: post.shares + 1
+                        };
+                    }
+                    return post;
+                }));
+                alert('分享成功！');
+            };
+            
+            return React.createElement('div', { className: 'flex flex-col h-full' },
+                React.createElement('div', { className: 'px-5 py-4 bg-white border-b border-slate-100 sticky top-0 z-10' },
+                    React.createElement('h2', { className: 'font-black text-xl text-slate-800' }, '石圈')
+                ),
+                React.createElement('div', { className: 'flex-1 overflow-y-auto p-4 space-y-4 pb-24' },
+                    posts.map(function(post) {
+                        const isCommentsShown = showComments[post.id] || false;
+                        const commentInput = commentInputs[post.id] || '';
+                        
+                        return React.createElement('div', { 
+                            key: post.id, 
+                            className: 'bg-white rounded-2xl px-5 py-4 shadow-sm' 
+                        },
+                            React.createElement('div', { className: 'flex items-center gap-3 mb-3' },
+                                React.createElement('img', { 
+                                    src: post.avatar, 
+                                    className: 'w-10 h-10 rounded-full bg-slate-100' 
+                                }),
+                                React.createElement('div', null,
+                                    React.createElement('h3', { className: 'font-bold text-sm text-slate-800' }, post.author),
+                                    React.createElement('p', { className: 'text-xs text-slate-400' }, post.time)
+                                )
+                            ),
+                            React.createElement('p', { className: 'text-sm text-slate-700 mb-3' }, post.content),
+                            post.image && React.createElement('div', { className: 'mb-3 rounded-xl overflow-hidden' },
+                                React.createElement('img', { 
+                                    src: post.image, 
+                                    className: 'w-full h-auto rounded-xl' 
+                                })
+                            ),
+                            React.createElement('div', { className: 'flex items-center gap-6 mt-3' },
+                                // 点赞按钮
+                                React.createElement('button', {
+                                    className: 'flex items-center gap-1.5 text-sm font-bold transition-colors',
+                                    onClick: function() { handleLike(post.id); },
+                                    style: { color: post.likedByMe ? '#3b82f6' : '#64748b' }
+                                },
+                                    React.createElement('i', { className: 'fas ' + (post.likedByMe ? 'fa-heart' : 'fa-heart-o') }),
+                                    React.createElement('span', null, post.likes)
+                                ),
+                                // 评论按钮
+                                React.createElement('button', {
+                                    className: 'flex items-center gap-1.5 text-sm font-bold text-slate-500 hover:text-blue-600',
+                                    onClick: function() { handleCommentToggle(post.id); }
+                                },
+                                    React.createElement('i', { className: 'fas fa-comment-o' }),
+                                    React.createElement('span', null, post.comments)
+                                ),
+                                // 分享按钮
+                                React.createElement('button', {
+                                    className: 'flex items-center gap-1.5 text-sm font-bold text-slate-500 hover:text-blue-600',
+                                    onClick: function() { handleShare(post.id); }
+                                },
+                                    React.createElement('i', { className: 'fas fa-share' }),
+                                    React.createElement('span', null, post.shares)
+                                )
+                            ),
+                            // 评论区
+                            isCommentsShown && React.createElement('div', { className: 'mt-4 pt-4 border-t border-slate-100' },
+                                // 评论列表
+                                post.commentsList.length > 0 && React.createElement('div', { className: 'space-y-3 mb-4' },
+                                    post.commentsList.map(function(comment, index) {
+                                        return React.createElement('div', { key: index, className: 'flex gap-3' },
+                                            React.createElement('img', {
+                                                src: comment.avatar,
+                                                className: 'w-8 h-8 rounded-full bg-slate-100 flex-shrink-0'
+                                            }),
+                                            React.createElement('div', { className: 'flex-1 bg-slate-50 rounded-xl p-3' },
+                                                React.createElement('div', { className: 'flex justify-between items-center mb-1' },
+                                                    React.createElement('span', { className: 'text-xs font-bold text-slate-800' }, comment.author),
+                                                    React.createElement('span', { className: 'text-[9px] text-slate-400' }, '刚刚')
+                                                ),
+                                                React.createElement('p', { className: 'text-xs text-slate-700' }, comment.content)
+                                            )
+                                        );
+                                    })
+                                ),
+                                // 评论输入框
+                                React.createElement('div', { className: 'flex gap-3' },
+                                    React.createElement('img', {
+                                        src: 'https://api.dicebear.com/7.x/avataaars/svg?seed=Me',
+                                        className: 'w-8 h-8 rounded-full bg-slate-100 flex-shrink-0'
+                                    }),
+                                    React.createElement('div', { className: 'flex-1 flex gap-2' },
+                                        React.createElement('input', {
+                                            type: 'text',
+                                            value: commentInput,
+                                            onChange: function(e) { handleCommentInputChange(post.id, e.target.value); },
+                                            placeholder: '写评论...',
+                                            className: 'flex-1 bg-slate-100 rounded-full px-3 py-2 text-xs focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none'
+                                        }),
+                                        React.createElement('button', {
+                                            onClick: function() { handleAddComment(post.id); },
+                                            className: 'bg-blue-600 text-white text-xs font-bold px-3 py-2 rounded-full hover:bg-blue-700',
+                                            disabled: !commentInput.trim()
+                                        }, '发送')
+                                    )
+                                )
+                            )
+                        );
+                    })
+                )
+            );
+        }
+        
+        function ProfileView() {
+            return React.createElement('div', { className: 'p-5' },
+                React.createElement('h2', { className: 'text-xl font-bold text-slate-800 mb-5' }, '设置'),
+                React.createElement('div', { className: 'bg-white rounded-2xl p-5 shadow-sm' },
+                    React.createElement('div', { className: 'flex flex-col items-center' },
+                        React.createElement('img', { 
+                            src: 'https://api.dicebear.com/7.x/avataaars/svg?seed=StoneManager', 
+                            className: 'w-20 h-20 rounded-2xl mb-3' 
+                        }),
+                        React.createElement('h3', { className: 'font-black text-lg text-slate-800' }, '石材业务负责人'),
+                        React.createElement('p', { className: 'text-sm text-slate-500 mt-0.5' }, '业务总监 · 石材供应链有限公司')
+                    )
+                )
+            );
+        }
+        
+        function App() {
+            const [activeTab, setActiveTab] = React.useState('im');
+            const [currentChat, setCurrentChat] = React.useState(null);
+            const [showRequirementModal, setShowRequirementModal] = React.useState(false);
+            const [showContractModal, setShowContractModal] = React.useState(false);
+            const [allChats, setAllChats] = React.useState(INITIAL_CHATS);
+            const [filteredChats, setFilteredChats] = React.useState(INITIAL_CHATS);
+            const [searchQuery, setSearchQuery] = React.useState('');
+            const [contractInfo, setContractInfo] = React.useState(null);
+            
+            const handleSelectChat = function(chat) {
+                setCurrentChat(chat);
+            };
+            
+            const handleBack = function() {
+                setCurrentChat(null);
+            };
+            
+            const handleSendMessage = function(text, type = 'text') {
+                if (!currentChat) return;
+                
+                const newMessage = {
+                    id: Date.now(),
+                    sender: '我',
+                    role: 'buyer',
+                    text: text,
+                    time: new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' }),
+                    type: type
+                };
+                
+                const updatedChats = allChats.map(function(chat) {
+                    if (chat.id === currentChat.id) {
+                        return {
+                            ...chat,
+                            messages: [...chat.messages, newMessage],
+                            lastMessage: text,
+                            time: newMessage.time
+                        };
+                    }
+                    return chat;
+                });
+                
+                setAllChats(updatedChats);
+                setFilteredChats(updatedChats);
+                setCurrentChat(updatedChats.find(function(chat) { return chat.id === currentChat.id; }));
+            };
+            
+            const handleOpenContractModal = function(info) {
+                setContractInfo(info);
+                setShowContractModal(true);
+            };
+            
+            const handleSignContract = function(info, signature) {
+                alert('合同签署成功！\n\n- 合同编号：' + info.contractId + '\n- 签署人：石材业务负责人\n- 签署时间：' + new Date().toLocaleString('zh-CN'));
+                handleSendMessage('合同已签署，编号：' + info.contractId, 'text');
+                
+                const updatedChats = allChats.map(function(chat) {
+                    if (chat.id === currentChat.id) {
+                        return {
+                            ...chat,
+                            step: 4
+                        };
+                    }
+                    return chat;
+                });
+                
+                setAllChats(updatedChats);
+                setFilteredChats(updatedChats);
+                setCurrentChat(updatedChats.find(function(chat) { return chat.id === currentChat.id; }));
+            };
+            
+            const handlePublishRequirement = function() {
+                const newChat = {
+                    id: 'group_' + Date.now(),
+                    name: "新建三方商谈群",
+                    type: "three-way",
+                    unread: 0,
+                    status: "待开始",
+                    step: 1,
+                    members: [
+                        { name: "王总", role: "买方", avatar: "W", color: "bg-blue-500" },
+                        { name: "李经理", role: "卖方", avatar: "L", color: "bg-emerald-500" },
+                        { name: "小石", role: "专员", avatar: "S", color: "bg-amber-500" }
+                    ],
+                    lastMessage: "需求已发布，等待专员介入",
+                    time: new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' }),
+                    messages: [
+                        {
+                            id: Date.now(),
+                            sender: "系统",
+                            role: "system",
+                            text: "需求已发布，系统将为您指派专员并建立三方商谈群。",
+                            time: new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' }),
+                            type: 'text'
+                        }
+                    ]
+                };
+                
+                const updatedChats = [newChat, ...allChats];
+                setAllChats(updatedChats);
+                setFilteredChats(updatedChats);
+                alert('需求已发布，系统将为您指派专员并建立三方商谈群。');
+            };
+            
+            const handleSearch = function(query) {
+                setSearchQuery(query);
+                if (!query.trim()) {
+                    setFilteredChats(allChats);
+                    return;
+                }
+                const lowercaseQuery = query.toLowerCase();
+                const filtered = allChats.filter(function(chat) {
+                    return chat.name.toLowerCase().includes(lowercaseQuery);
+                });
+                setFilteredChats(filtered);
+            };
+            
+            return React.createElement('div', { className: 'app-container flex flex-col' },
+                React.createElement('div', { className: 'flex-1 overflow-hidden relative' },
+                    activeTab === 'im' && (
+                        currentChat ? 
+                            React.createElement(ChatDetailView, {
+                                chat: currentChat,
+                                onBack: handleBack,
+                                onSendMessage: handleSendMessage,
+                                onOpenContractModal: handleOpenContractModal
+                            }) :
+                            React.createElement('div', { className: 'flex flex-col h-full' },
+                                React.createElement('div', { className: 'px-5 pt-4 pb-3 bg-white border-b border-slate-100' },
+                                    React.createElement('div', { className: 'relative' },
+                                        React.createElement('i', { className: 'fas fa-search absolute left-3 top-1/2 transform -translate-y-1/2 text-slate-400' }),
+                                        React.createElement('input', {
+                                            type: 'text',
+                                            value: searchQuery,
+                                            onChange: function(e) { handleSearch(e.target.value); },
+                                            placeholder: '搜索群聊或个人对话框',
+                                            className: 'w-full bg-slate-100 rounded-xl pl-10 pr-4 py-3 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none' 
+                                        })
+                                    )
+                                ),
+                                React.createElement(ChatListView, {
+                                    onSelectChat: handleSelectChat,
+                                    chats: filteredChats
+                                })
+                            )
+                    ),
+                    activeTab === 'workbench' && React.createElement(WorkbenchView, null),
+                    activeTab === 'stonecircle' && React.createElement(StoneCircleView, null),
+                    activeTab === 'profile' && React.createElement(ProfileView, null)
+                ),
+                React.createElement('div', { className: 'bg-white border-t border-slate-100 py-3 px-4 flex justify-around items-center z-10' },
+                    React.createElement('button', {
+                        onClick: function() { setActiveTab('im'); },
+                        className: 'flex flex-col items-center gap-1' + (activeTab === 'im' ? ' text-blue-600' : ' text-slate-500')
+                    },
+                        React.createElement('i', { className: 'fas fa-comment-dots text-xl' }),
+                        React.createElement('span', { className: 'text-[10px] font-bold' }, '消息')
+                    ),
+                    React.createElement('button', {
+                        onClick: function() { setActiveTab('workbench'); },
+                        className: 'flex flex-col items-center gap-1' + (activeTab === 'workbench' ? ' text-blue-600' : ' text-slate-500')
+                    },
+                        React.createElement('i', { className: 'fas fa-chart-line text-xl' }),
+                        React.createElement('span', { className: 'text-[10px] font-bold' }, '工作台')
+                    ),
+                    React.createElement('button', {
+                        onClick: function() { setShowRequirementModal(true); },
+                        className: 'w-14 h-14 rounded-full bg-blue-600 text-white flex items-center justify-center shadow-lg shadow-blue-200 -mt-6' 
+                    },
+                        React.createElement('i', { className: 'fas fa-plus text-2xl' })
+                    ),
+                    React.createElement('button', {
+                        onClick: function() { setActiveTab('stonecircle'); },
+                        className: 'flex flex-col items-center gap-1' + (activeTab === 'stonecircle' ? ' text-blue-600' : ' text-slate-500')
+                    },
+                        React.createElement('i', { className: 'fas fa-users text-xl' }),
+                        React.createElement('span', { className: 'text-[10px] font-bold' }, '石圈')
+                    ),
+                    React.createElement('button', {
+                        onClick: function() { setActiveTab('profile'); },
+                        className: 'flex flex-col items-center gap-1' + (activeTab === 'profile' ? ' text-blue-600' : ' text-slate-500')
+                    },
+                        React.createElement('i', { className: 'fas fa-user text-xl' }),
+                        React.createElement('span', { className: 'text-[10px] font-bold' }, '设置')
+                    )
+                ),
+                showRequirementModal && React.createElement(RequirementModal, {
+                    onClose: function() { setShowRequirementModal(false); },
+                    onPublish: handlePublishRequirement
+                }),
+                showContractModal && React.createElement(ContractModal, {
+                    contractInfo: contractInfo,
+                    onClose: function() { setShowContractModal(false); },
+                    onSign: handleSignContract
+                })
+            );
+        }
+        
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(React.createElement(App));
+    </script>
+</body>
+</html>
